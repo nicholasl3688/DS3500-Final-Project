@@ -8,3 +8,4 @@ venv/
 data/
 *.db
 models/*.joblib
+raw_data/*.csv

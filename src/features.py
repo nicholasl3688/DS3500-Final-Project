@@ -7,9 +7,9 @@ from src.database import DEFAULT_DB_PATH, get_connection
 
 logger = logging.getLogger(__name__)
 
-BONDS = ["gs10", "gs2", "baa", "aaa"]
+BONDS = ["gs10", "gs2", "gs5", "baa", "aaa"]
 
-# The model inputs. Edit this one list to add or remove a feature.
+# Paul's original features. Older code and tests use FEATURE_COLUMNS, so keep it.
 FEATURE_COLUMNS = [
     "curve_slope",
     "credit_spread",
@@ -22,6 +22,28 @@ FEATURE_COLUMNS = [
     "unemp_change",
     "indpro_growth",
 ]
+
+# Features added for the final model
+NEW_FEATURES = [
+    "own_change_1m",
+    "payrolls_chg",
+    "unemp_chg_3m",
+    "inflation_chg_3m",
+]
+
+# Everything the Model Lab can offer as a checkbox
+ALL_FEATURES = FEATURE_COLUMNS + NEW_FEATURES
+
+# The 6 features the default (saved) models use
+DEFAULT_FEATURES = [
+    "own_change_1m",
+    "payrolls_chg",
+    "unemp_chg_3m",
+    "fed_funds_chg_3m",
+    "inflation_chg_3m",
+    "curve_slope",
+]
+
 TARGET_COLUMN = "yield_up_next_month"
 
 
@@ -55,6 +77,7 @@ def make_features(bonds, macro, bond="gs10"):
     unemployment = df["unemployment"].shift(1)
     fed_funds = df["fed_funds"].shift(1)
     indpro = df["indpro"].shift(1)
+    payrolls = df["payrolls"].shift(1)
 
     out = pd.DataFrame(index=df.index)
     out["bond_yield"] = y
@@ -69,6 +92,12 @@ def make_features(bonds, macro, bond="gs10"):
     out["unemp_change"] = unemployment - unemployment.shift(1)
     out["indpro_growth"] = (indpro / indpro.shift(12) - 1) * 100
 
+    # New features (all are changes, not levels)
+    out["own_change_1m"] = y - y.shift(1)  # this bond's move last month
+    out["payrolls_chg"] = payrolls - payrolls.shift(1)  # jobs added, in thousands
+    out["unemp_chg_3m"] = unemployment - unemployment.shift(3)
+    out["inflation_chg_3m"] = out["inflation_yoy"] - out["inflation_yoy"].shift(3)
+
     change = y.shift(-1) - y
     out["next_change"] = change
     out[TARGET_COLUMN] = (change > 0).astype(float).where(change.notna())
@@ -82,25 +111,30 @@ def build_features(bond="gs10", db_path=DEFAULT_DB_PATH):
     return make_features(bonds, macro, bond)
 
 
-def training_rows(df):
-    """Rows with every feature and a known target. Months with gaps are dropped."""
-    complete = df.dropna(subset=FEATURE_COLUMNS + [TARGET_COLUMN])
+def training_rows(df, features=FEATURE_COLUMNS):
+    """Rows with every chosen feature and a known target. Months with gaps are dropped.
+
+    features is the list of columns the model will use (the Model Lab passes
+    whatever boxes were checked). Only those columns have to be filled in.
+    """
+    complete = df.dropna(subset=list(features) + [TARGET_COLUMN])
     dropped = len(df) - len(complete)
     logger.info(f"training_rows: kept {len(complete)} rows, dropped {dropped}")
     return complete.reset_index(drop=True)
 
 
-def latest_row(df):
+def latest_row(df, features=FEATURE_COLUMNS):
     """The newest month, for a live prediction.
 
     Its target is unknown. If a feature is missing (for example a gap exactly
     twelve months back), it is filled with the last known value. Returns
     (row, filled) where filled lists the features that were filled in.
     """
+    features = list(features)
     row = df.iloc[-1].copy()
-    filled = [col for col in FEATURE_COLUMNS if pd.isna(row[col])]
+    filled = [col for col in features if pd.isna(row[col])]
     if filled:
-        last_known = df[FEATURE_COLUMNS].ffill().iloc[-1]
+        last_known = df[features].ffill().iloc[-1]
         for col in filled:
             row[col] = last_known[col]
         logger.info(f"latest_row: filled {filled} for {row['as_of']}")

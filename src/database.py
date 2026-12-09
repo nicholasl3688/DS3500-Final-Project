@@ -88,6 +88,7 @@ MODEL_SORTS = {
     "accuracy": "accuracy DESC",
     "accuracy_real_moves": "accuracy_real_moves DESC",
     "newest": "created_at DESC, id DESC",
+    "id": "id ASC",
 }
 
 

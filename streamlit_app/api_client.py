@@ -53,6 +53,10 @@ def train_model(settings):
     return _post("/train", settings)
 
 
+def get_models(sort_by="id"):
+    return _get("/models", {"sort_by": sort_by, "limit": 100})
+
+
 def get_model(model_id):
     return _get(f"/models/{model_id}")
 

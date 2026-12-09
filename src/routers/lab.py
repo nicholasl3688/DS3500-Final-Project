@@ -1,4 +1,4 @@
-# Model Lab endpoints: train a model, list saved models, get one, get its monthly predictions
+# Model Lab endpoints: train a model, list saved models, get one, get its monthly predictions, delete one
 import logging
 from typing import Literal
 
@@ -6,14 +6,17 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from src.database import (
     DEFAULT_DB_PATH,
+    DEFAULT_MODEL_IDS,
     MODEL_SORTS,
+    delete_model,
     get_model,
     get_models,
     get_predictions,
     save_new_model,
 )
-from src.modeling import run_lab
-from src.models import Bond, PredictionsResponse, SavedModel, TrainRequest
+from src.features import ALL_FEATURES
+from src.modeling import DEFAULT_SETTINGS, LAB_BONDS, MODEL_TYPES, RETRAIN_MODES, run_lab
+from src.models import Bond, LabOptions, PredictionsResponse, SavedModel, TrainRequest
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +36,19 @@ def find_model_or_404(model_id, db_path):
     if model is None:
         raise HTTPException(status_code=404, detail=f"No saved model with id {model_id}")
     return model
+
+
+@router.get("/lab/options", response_model=LabOptions)
+def lab_options():
+    """The choices the Model Lab page offers (bonds, model types, features) and the defaults."""
+    return {
+        "bonds": LAB_BONDS,
+        "model_types": MODEL_TYPES,
+        "retrain_modes": RETRAIN_MODES,
+        "features": ALL_FEATURES,
+        "default_settings": DEFAULT_SETTINGS,
+        "default_model_ids": DEFAULT_MODEL_IDS,
+    }
 
 
 @router.get("/models/{model_id}/predictions", response_model=PredictionsResponse)
@@ -78,3 +94,13 @@ def train(request: TrainRequest, db_path=Depends(get_db_path)):
     new_id = save_new_model(result, db_path=db_path)
     logger.info(f"Saved lab model {new_id} ({request.name}, {request.bond}, brier {result['brier']})")
     return get_model(new_id, db_path)
+
+
+@router.delete("/models/{model_id}", status_code=204)
+def remove_model(model_id: int, db_path=Depends(get_db_path)):
+    """Delete a saved model (used by Discard). The 3 default models can't be deleted."""
+    if model_id in DEFAULT_MODEL_IDS.values():
+        raise HTTPException(status_code=403, detail="The default models can't be deleted")
+    find_model_or_404(model_id, db_path)
+    delete_model(model_id, db_path)
+    logger.info(f"Deleted lab model {model_id}")

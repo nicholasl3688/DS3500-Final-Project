@@ -91,7 +91,10 @@ MODEL_SORTS = {
 }
 
 
-DEFAULT_MODEL_ID = 1  # the default model always lives at id 1 (scripts/train.py puts it there)
+# One default model per bond, always at these ids (scripts/train.py puts them there).
+# Model Lab saves get the next free id after these.
+DEFAULT_MODEL_IDS = {"gs10": 1, "gs2": 2, "gs5": 3}
+DEFAULT_MODEL_ID = DEFAULT_MODEL_IDS["gs10"]  # the overall default (10-year)
 
 
 def save_new_model(model_info, model_id=None, db_path=DEFAULT_DB_PATH):
@@ -212,6 +215,22 @@ def get_model(model_id, db_path=DEFAULT_DB_PATH):
     finally:
         conn.close()
     return _row_to_model(row) if row else None
+
+
+def delete_model(model_id, db_path=DEFAULT_DB_PATH):
+    """Delete one saved model and its monthly predictions. Returns True if it existed."""
+    conn = get_connection(db_path)
+    try:
+        # predictions point at the model, so they go first
+        conn.execute("DELETE FROM model_predictions WHERE model_id = ?", (model_id,))
+        cursor = conn.execute("DELETE FROM saved_models WHERE id = ?", (model_id,))
+        conn.commit()  # both deletes happen together, or not at all
+        return cursor.rowcount > 0
+    except sqlite3.Error:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def _row_to_model(row):

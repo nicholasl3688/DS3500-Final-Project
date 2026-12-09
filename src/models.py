@@ -39,6 +39,17 @@ class TrainRequest(BaseModel):
         return self
 
 
+class LabOptions(BaseModel):
+    """Everything the Model Lab page needs to draw its controls."""
+
+    bonds: list[str]
+    model_types: list[str]
+    retrain_modes: list[str]
+    features: list[str]  # every feature you can tick
+    default_settings: dict  # what the default model uses (pre-ticks the boxes)
+    default_model_ids: dict[str, int]  # bond -> id of its default model (to compare against)
+
+
 class SavedModel(BaseModel):
     """One row from the saved_models table: the settings plus how it scored."""
 

@@ -14,12 +14,13 @@ RAW_DIR = ROOT / "raw_data"
 FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 
 # FRED series ID -> column name in the SQLite table
-BOND_SERIES = {"GS10": "gs10", "GS2": "gs2", "BAA": "baa", "AAA": "aaa"}
+BOND_SERIES = {"GS10": "gs10", "GS5": "gs5", "GS2": "gs2", "BAA": "baa", "AAA": "aaa"}
 MACRO_SERIES = {
     "CPIAUCSL": "cpi",
     "UNRATE": "unemployment",
     "FEDFUNDS": "fed_funds",
     "INDPRO": "indpro",
+    "PAYEMS": "payrolls",
 }
 ALL_SERIES = list(BOND_SERIES) + list(MACRO_SERIES)
 

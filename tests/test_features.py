@@ -23,6 +23,7 @@ def make_frames(months=40, cpi_gap=None):
             "gs2": 3 + 0.05 * steps,
             "baa": 6 + 0.02 * steps,
             "aaa": 5 + 0.01 * steps,
+            "gs5": 3.5 + 0.08 * steps,
         }
     )
     macro = pd.DataFrame(
@@ -31,6 +32,7 @@ def make_frames(months=40, cpi_gap=None):
             "unemployment": 5 + 0.1 * steps,
             "fed_funds": 1 + 0.05 * steps,
             "indpro": 100 + 0.5 * steps,
+            "payrolls": 150000 + 100 * steps,
         }
     )
     macro.iloc[20, macro.columns.get_loc("cpi")] = float("nan")
@@ -102,12 +104,12 @@ def test_build_features_reads_from_sqlite(tmp_path):
     conn = get_connection(db_path)
     for date, row in bonds.iterrows():
         conn.execute(
-            "INSERT INTO bond_yields VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO bond_yields (obs_date, gs10, gs2, baa, aaa, gs5) VALUES (?, ?, ?, ?, ?, ?)",
             (date.strftime("%Y-%m-%d"), *[float(v) for v in row]),
         )
     for date, row in macro.iterrows():
         conn.execute(
-            "INSERT INTO macro_monthly VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO macro_monthly (obs_date, cpi, unemployment, fed_funds, indpro, payrolls) VALUES (?, ?, ?, ?, ?, ?)",
             (date.strftime("%Y-%m-%d"), *[None if pd.isna(v) else float(v) for v in row]),
         )
     conn.commit()

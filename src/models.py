@@ -84,3 +84,22 @@ class PredictionsResponse(BaseModel):
 
     model_id: int
     predictions: list[PredictionRow]
+
+class PredictRequest(BaseModel):
+    """What the Predict page sends to POST /predict. Leave month out for the latest month."""
+
+    bond: Bond = DEFAULT_SETTINGS["bond"]
+    month: str | None = Field(None, pattern=r"^\d{4}-\d{2}$")  # "YYYY-MM"
+    what_if: dict[Feature, float] = Field(default_factory=dict)  # slider values that replace the real ones
+
+
+class PredictResponse(BaseModel):
+    """One prediction, as the Predict page shows it."""
+
+    bond: str
+    month: str
+    probability_up: float
+    leaning: str  # "up" or "down"
+    actual_up: int | None = None  # what really happened (None for the newest month)
+    features: dict[str, float]  # the values the model used
+    model_version: str  # e.g. "default_gs10"

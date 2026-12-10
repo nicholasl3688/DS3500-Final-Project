@@ -67,3 +67,8 @@ def delete_model(model_id):
 
 def predict(body):
     return _post("/predict", body)
+
+
+# Compare Models
+def compare_models(model_ids):
+    return _get("/compare-models", {"ids": list(model_ids)})

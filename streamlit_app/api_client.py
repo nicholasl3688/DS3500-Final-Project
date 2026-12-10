@@ -59,3 +59,7 @@ def get_model(model_id):
 
 def delete_model(model_id):
     return _delete(f"/models/{model_id}")
+
+
+def predict(body):
+    return _post("/predict", body)

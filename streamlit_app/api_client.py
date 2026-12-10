@@ -69,6 +69,11 @@ def predict(body):
     return _post("/predict", body)
 
 
+# Compare Models
+def compare_models(model_ids):
+    return _get("/compare-models", {"ids": list(model_ids)})
+
+
 # Track Record
 def get_track_record(model_id, start=None, end=None):
     params = {k: v for k, v in {"start": start, "end": end}.items() if v}

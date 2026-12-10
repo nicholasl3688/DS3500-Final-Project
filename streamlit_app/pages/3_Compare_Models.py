@@ -1,4 +1,5 @@
 # Compare models page - saved models side by side on the same test months
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -54,16 +55,45 @@ col2.subheader("Brier score")
 col2.bar_chart(scores[["Brier (lower is better)"]])
 
 st.subheader("Predicted chance of rise, month by month")
-rows = []
+st.caption("One line per model. Above the dashed line a model calls 'up', below it calls 'down'. A red dot (with the model's color around it) marks a month that model got wrong.")
+long_rows = []
 for point in data["series"]:
-    row = {"month": pd.to_datetime(point["month"]), "Actual (1 = rose)": point["actual_up"]}
     for model_id, prob in point["probs"].items():
-        row[names[int(model_id)]] = prob
-    rows.append(row)
-st.line_chart(pd.DataFrame(rows).set_index("month"))
+        called_up = prob >= 0.5
+        long_rows.append(
+            {
+                "month": pd.to_datetime(point["month"]),
+                "Model": names[int(model_id)],
+                "prob_up": prob,
+                "Actually": "Rose" if point["actual_up"] == 1 else "Fell",
+                "Wrong": called_up != (point["actual_up"] == 1),
+            }
+        )
+long_df = pd.DataFrame(long_rows)
+palette = ["#4c78a8", "#54a24b", "#b279a2", "#9d755d"]
+color = alt.Color("Model:N", scale=alt.Scale(domain=list(names.values()), range=palette[: len(names)]), legend=alt.Legend(title=None, orient="top"))
+base = alt.Chart(long_df).encode(x=alt.X("month:T", title=None))
+lines = base.mark_line().encode(y=alt.Y("prob_up:Q", title="Chance of rise", scale=alt.Scale(domain=[0, 1])), color=color)
+half = alt.Chart(pd.DataFrame({"y": [0.5]})).mark_rule(strokeDash=[4, 4], color="gray").encode(y="y:Q")
+misses = base.transform_filter(alt.datum.Wrong == True).mark_circle(fill="#e45756", size=55, strokeWidth=2).encode(
+    y="prob_up:Q", stroke=color, tooltip=["month:T", "Model:N", "prob_up:Q", "Actually:N"]
+)
+st.altair_chart(lines + half + misses, width="stretch")
+
+st.subheader("What actually happened")
+st.caption("One block per month. Blue = yields rose, orange = yields fell.")
+actual_df = pd.DataFrame(
+    {"month": [pd.to_datetime(p["month"]) for p in data["series"]], "Actually": ["Rose" if p["actual_up"] == 1 else "Fell" for p in data["series"]]}
+)
+strip = alt.Chart(actual_df).mark_rect().encode(
+    x=alt.X("month:T", title=None),
+    color=alt.Color("Actually:N", scale=alt.Scale(domain=["Rose", "Fell"], range=["#4c78a8", "#f58518"]), legend=alt.Legend(title=None, orient="top")),
+).properties(height=50)
+st.altair_chart(strip, width="stretch")
 
 st.subheader("Where they disagree")
-frame = pd.DataFrame(rows).set_index("month")
+frame = long_df.pivot(index="month", columns="Model", values="prob_up")
+frame["Actual (1 = rose)"] = [p["actual_up"] for p in data["series"]]
 model_cols = [c for c in frame.columns if c != "Actual (1 = rose)"]
 spread = frame[model_cols].max(axis=1) - frame[model_cols].min(axis=1)
 top = frame.loc[spread.sort_values(ascending=False).index[:5]].round(2)

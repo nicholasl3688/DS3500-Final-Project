@@ -31,7 +31,7 @@ def load_model(model_info, db_path=DEFAULT_DB_PATH, model_dir=MODEL_DIR):
 
 def pick_row(df, features, month=None):
     """The features for one month. No month means the newest month."""
-    if month is None:
+    if month is None or month == df["as_of"].iloc[-1]:
         row, _ = latest_row(df, features)  # _ = which values were filled in (latest_row logs them)
         return row
     matches = df[df["as_of"] == month]

@@ -84,9 +84,3 @@ st.altair_chart(bars + avg, width="stretch")
 
 st.subheader("Rolling 12-month accuracy")
 st.line_chart(series[["rolling_accuracy"]].rename(columns={"rolling_accuracy": "Accuracy"}))
-
-st.subheader("Does 70% mean 70%?")
-st.caption("If the model is well calibrated, the two columns in each row are close.")
-cal = pd.DataFrame(data["calibration"]).set_index("band")
-st.bar_chart(cal[["avg_prob_up", "actual_up_rate"]].rename(columns={"avg_prob_up": "Model said", "actual_up_rate": "Actually rose"}))
-st.dataframe(cal.rename(columns={"months": "Months", "avg_prob_up": "Avg predicted", "actual_up_rate": "Actual up rate"}))

@@ -42,18 +42,10 @@ class SeriesPoint(BaseModel):
     rolling_error: Optional[float] = None
 
 
-class CalibrationBand(BaseModel):
-    band: str
-    months: int
-    avg_prob_up: Optional[float] = None
-    actual_up_rate: Optional[float] = None
-
-
 class TrackRecordResponse(BaseModel):
     model: SavedModel
     summary: Optional[Summary] = None
     series: List[SeriesPoint]
-    calibration: List[CalibrationBand]
 
 
 @router.get("/models/{model_id}/track-record", response_model=TrackRecordResponse)
@@ -63,7 +55,7 @@ def get_track_record(
     end: Optional[str] = Query(None, pattern=MONTH_PATTERN, description="Last month, YYYY-MM"),
     db_path=Depends(get_db_path),
 ):
-    """Accuracy, Brier, baselines, month-by-month results and calibration for one model."""
+    """Accuracy, Brier, baselines, and month-by-month results for one model."""
     model = find_model_or_404(model_id, db_path)
     if start and end and start > end:
         raise HTTPException(status_code=400, detail="start must not be after end")

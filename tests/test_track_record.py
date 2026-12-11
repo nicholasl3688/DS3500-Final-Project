@@ -36,16 +36,9 @@ def test_series_is_sorted_and_flags_correct():
     assert series[0]["rolling_accuracy"] is None  # under 12 months
 
 
-def test_calibration_bands_cover_every_month():
-    cal = build_track_record(make_rows())["calibration"]
-    assert sum(b["months"] for b in cal) == 6
-    empty = [b for b in cal if b["months"] == 0]
-    assert all(b["avg_prob_up"] is None for b in empty)
-
-
 def test_no_rows():
     out = build_track_record([])
-    assert out == {"summary": None, "series": [], "calibration": []}
+    assert out == {"summary": None, "series": []}
 
 
 @pytest.fixture

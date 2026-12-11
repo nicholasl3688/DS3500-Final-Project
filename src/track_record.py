@@ -1,16 +1,7 @@
-# scores a saved model's monthly predictions: cards, month-by-month series, calibration bands
+# scores a saved model's monthly predictions: cards, month-by-month series
 import pandas as pd
 
 ROLLING_MONTHS = 12
-
-# (label, lowest probability included, first probability not included)
-CALIBRATION_BANDS = [
-    ("Under 40%", 0.0, 0.4),
-    ("40% to 50%", 0.4, 0.5),
-    ("50% to 60%", 0.5, 0.6),
-    ("60% and up", 0.6, 1.01),
-]
-
 
 def _clean(value, digits=4):
     """A rounded float, or None when the value is missing."""
@@ -18,13 +9,13 @@ def _clean(value, digits=4):
 
 
 def build_track_record(rows):
-    """Turn model_predictions rows into cards, a monthly series and calibration bands.
+    """Turn model_predictions rows into cards, and a monthly series.
 
     rows is a list of dicts with month, prob_up, actual_up and brier (what
     get_predictions returns). A call is "up" when prob_up is 0.5 or more.
     """
     if not rows:
-        return {"summary": None, "series": [], "calibration": []}
+        return {"summary": None, "series": []}
 
     df = pd.DataFrame(rows).sort_values("month").reset_index(drop=True)
     df["correct"] = (df["prob_up"] >= 0.5) == (df["actual_up"] == 1)
@@ -81,16 +72,4 @@ def build_track_record(rows):
         for _, row in df.iterrows()
     ]
 
-    calibration = []
-    for label, low, high in CALIBRATION_BANDS:
-        band = df[(df["prob_up"] >= low) & (df["prob_up"] < high)]
-        calibration.append(
-            {
-                "band": label,
-                "months": int(len(band)),
-                "avg_prob_up": _clean(band["prob_up"].mean()) if len(band) else None,
-                "actual_up_rate": _clean(band["actual_up"].mean()) if len(band) else None,
-            }
-        )
-
-    return {"summary": summary, "series": series, "calibration": calibration}
+    return {"summary": summary, "series": series}

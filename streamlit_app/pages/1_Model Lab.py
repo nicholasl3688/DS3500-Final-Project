@@ -15,6 +15,24 @@ except ApiError as exc:
     st.stop()
 defaults = options["default_settings"]
 
+# readable names for the feature picker (only changes what's shown, not what's sent)
+FEATURE_LABELS = {
+    "own_change_1m": "Last month's yield change",
+    "payrolls_chg": "Jobs added (monthly)",
+    "unemp_chg_3m": "Unemployment change (3 mo)",
+    "fed_funds_chg_3m": "Fed rate change (3 mo)",
+    "inflation_chg_3m": "Inflation change (3 mo)",
+    "curve_slope": "Yield curve slope (10y - 2y)",
+    "credit_spread": "Credit spread (Baa - Aaa)",
+    "fed_funds": "Fed funds rate",
+    "yield_mom_3m": "Yield change (3 mo)",
+    "yield_mom_6m": "Yield change (6 mo)",
+    "inflation_yoy": "Inflation (yearly %)",
+    "real_rate": "Real rate (yield - inflation)",
+    "unemp_change": "Unemployment change (1 mo)",
+    "indpro_growth": "Industrial production growth",
+}
+
 
 def pct(value):
     return "—%" if value is None else f"{value * 100:.1f}%"
@@ -41,7 +59,12 @@ with settings_col:
             options["model_types"],
             index=options["model_types"].index(defaults["model_type"]),
         )
-        features = st.multiselect("Features", options["features"], default=defaults["features"])
+        features = st.multiselect(
+            "Features",
+            options["features"],
+            default=defaults["features"],
+            format_func=lambda f: FEATURE_LABELS.get(f, f),  # display only; values stay column names
+        )
         train_start, train_end = st.slider(
             "Training years", 1976, 2014, (defaults["train_start"], defaults["train_end"])
         )

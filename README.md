@@ -61,8 +61,8 @@ python -m pytest
 | Member | Feature | Test |
 |---|---|---|
 | Nick | Model Lab and Saved Models | `tests/test_model_lab.py`: delete removes the model and its predictions; unknown id → 404; default model → 403 |
-| Paul | [Data pipeline / Explorer] | `[test file]` |
-| [Name] | [Predict / Track Record / Compare] | `[test file]` |
+| Paul | Data pipeline (FRED download + SQLite load), Track Record, Compare Models | `tests/test_fred_pipeline.py`, `tests/test_track_record.py`, `tests/test_compare.py`: loading twice doesn't duplicate rows; bad model ids/dates return errors |
+| Esteban | Predict: pick a saved model, bond and month, get the probability the yield rises, try what-if sliders, and save the result to `predictions` | `tests/test_predict.py`: good input returns a probability and saves it; unknown model → 404; bad month or bad slider name → 422 |
 
 ## Database tables
 
@@ -78,9 +78,9 @@ python -m pytest
 
 | Bond | Test accuracy | Brier (coin flip = 0.25) |
 |---|---|---|
-| 2-year | [~67%] | [0.209] |
-| 5-year | [~67%] | [0.231] |
-| 10-year | [~58%] | [0.245] |
+| 2-year | 60.0% | 0.247 |
+| 5-year | 56.4% | 0.248 |
+| 10-year | 62.9% | 0.250 |
 
 - About 140 test months is a small sample, so the gains over a coin flip are suggestive, not proven.
 - The final features were chosen after seeing test results, so the test period isn't fully unseen.
